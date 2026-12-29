@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),{spawn}=require('node:child_process');
 (async()=>{
  const server=spawn('python3',['-m','http.server','8769','--bind','127.0.0.1'],{cwd:path.resolve(__dirname,'..'),stdio:'ignore'});let browser;
  try{
-  browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:960,height:540}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  browser=await chromium.launch({executablePath:process.env.TERHA_CHROME_EXECUTABLE||undefined,headless:true});const page=await browser.newPage({viewport:{width:960,height:540}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8769/game/assets/index.html');await page.locator('#appStart:not([disabled])').waitFor();
   await page.evaluate(async()=>{await runCampaignLoading(()=>{setup();started=true;setAppScreen('game');CampaignBattle.start(null,1,{id:'iron-crown-m03'})})});
   fs.mkdirSync('qa/campaign-previews',{recursive:true});

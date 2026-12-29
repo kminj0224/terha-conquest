@@ -3,9 +3,18 @@
 // continue to run through the conquest engine and its existing UI.
 const CampaignOrders=(()=>{
  const data=CampaignBattle.definition;
- const points=()=>{const d=data();return d?cities.filter(q=>(d.defenseSites??(d.id==='iron-crown-m02'?[1,2,3]:[1,2])).includes(q.id)):[]};
+ const points=()=>{
+  const d=data();if(!d)return [];
+  const ids=d.main?SeonseokGoals.targets(d):d.id==='iron-crown-m02'?[1,2,3]:[1,2];
+  return ids.map(id=>cities[id]);
+ };
  function goal(u){
   const d=data();
+  if(d?.main&&!d.defenseSites){
+   // Keep nearby garrisons at their posts while the rest contest lost sites.
+   const score=q=>distance(u.tile,q.tile)-(atWar(u.f,q.f)?4:0);
+   return points().sort((a,b)=>score(a)-score(b)||a.id-b.id)[0]||null;
+  }
   if(d?.defenseSites||d?.id==='iron-crown-m03'){
    const objectives=points(),assigned=d.defenseSites?d.defenseSites[u.id%d.defenseSites.length]:u.id%2?1:2;
    const retake=objectives.filter(q=>atWar(u.f??1,q.f)),targets=retake.length?retake:objectives;
@@ -94,7 +103,7 @@ const CampaignOrders=(()=>{
   if(!data()||u.f!==1)return nativeStep(u,targets);
   if(!units.includes(u)||u.carriedBy||u.hp<=0||u.ap<=0)return null;
   const q=goal(u);if(!q)return null;
-  if(data().defenseSites||data().id==='iron-crown-m03')return assault(u,q);
+  if(data().main||data().id==='iron-crown-m03')return assault(u,q);
   const action=nativeStep(u,[q]);
   if(action)return action;
   return q.f===u.f?defense(u,q):null;

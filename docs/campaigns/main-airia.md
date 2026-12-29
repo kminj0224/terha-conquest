@@ -1,19 +1,45 @@
-# Main campaign / 01 — 아이리아 전역.
+# 메인 캠페인 1 · 2차 선석전쟁
 
-## Scope
+v1.12.15에서 기존 서막 46쪽과 황금항의 도입 25쪽·후일담 14쪽을 유지하고 02~10의 이야기를 새로 썼다. 전역 대사는 서막을 제외하고 총 377쪽이다. 서브 캠페인 〈왕명을 운반하는 성〉의 시나리오나 개방 범위에는 영향이 없다.
 
-The 25 opening pages at 황금항 야전 지휘소 lead into the Golden Harbor battle. The player commands Ayria on a 22×15 illustrated map in the shared conquest engine. Hold the harbor and the entrance to King Hupi’s pyramid through eight enemy turns. Losing either site ends the mission. Dante sends infantry, armor and artillery on turns 2, 4 and 6, entering from the northwest, southwest and west respectively. Both armies use ordinary combat and capture. A win immediately opens the 14-page fleet arrival scene. Stages 02–10 are locked.
+## 진행 순서
 
-## Story and later battle direction
+홀수 전역은 아이리아 제17군단, 짝수 전역은 스테토피아 원정군을 지휘한다. 표의 숫자는 별 하나·둘·셋을 받는 마지막 아군 턴이다. 01과 05는 지정된 적 턴을 모두 견디면 별 셋을 얻는다. 09의 12턴 방어 승리는 다음 아군 턴이 시작될 때 판정하며 실적은 12턴이다.
 
-The cornered Ayria Empire holds Golden Harbor, site of King Hupi's pyramid, until Stetopian troops arrive. Stetopia demanded the Seonseok as the price of military support; Emperor Actium II accepted. General Nagorn commands the 17th Corps. He objects mainly to damage to the pyramid during excavation, rather than ownership of the stone. He nevertheless judges this preferable to Dante's destructive looting. The final page is the scout's enemy reinforcement report. The final scout report leads into the mission briefing and battle. The closing dialogue follows the arrival of the Stetopian fleet and the negotiations over what comes ashore first.
+| 전역 | 목표 | 평가 | 도입 / 후일담 |
+|---|---|---|---|
+| 01 아이리아 전역. | 황금항 부두와 피라미드 진입로 8턴 방어 | 고정 8 | 25 / 14 |
+| 02 노란 표주 | 해안 등대와 서부 전신국 탈환 | 32 / 21 / 13 | 24 / 11 |
+| 03 물레가 도는 밤 | 동부 저수조 사수, 서안 양수장 탈환 후 2턴 방어 | 36 / 24 / 16 | 20 / 12 |
+| 04 매의 관문 | 대상 여관 확보와 금색 표식의 조사차 동쪽 출구 도달 | 36 / 24 / 15 | 22 / 13 |
+| 05 일곱 번째 석주 | 회랑 입구와 서쪽 발전소 10턴 방어 | 고정 10 | 23 / 18 |
+| 06 빈 객차 | 사피르역과 동쪽 신호탑 동시 확보 후 3턴 방어 | 42 / 28 / 18 | 22 / 14 |
+| 07 소금호의 두 길 | 북쪽 제염소나 남쪽 풍차 중 한 곳 이상과 서쪽 징수소 확보 | 40 / 27 / 17 | 20 / 11 |
+| 08 두 개의 황명 | 남부 시장 사수, 중앙 우체국과 동부 방송국 탈환 | 38 / 25 / 16 | 21 / 14 |
+| 09 마지막 도선 | 항만청과 동부 부두 12턴 방어 또는 두 곳을 지키며 북쪽 세관문 탈환 | 12 / 10 / 8 | 24 / 14 |
+| 10 빛이 닿는 곳 | 두 변전소와 왕립 보관소 동시 확보 후 3턴 방어 | 50 / 34 / 23 | 24 / 31 |
 
-## Assets and continuity
+03·06·10은 모든 목표를 함께 확보한 턴을 0으로 센다. 한 곳을 잃으면 연속 방어가 초기화된다. 03의 저수조와 08의 시장은 함락 즉시 실패한다. 04는 지정 조사차가 파괴되면 실패한다. 전멸이나 증원 소진은 승리 조건에 포함되지 않는다. 전역마다 고정된 부대로 시작한다.
 
-Original portraits live at immutable asset-only commit `9645f5be6094455cbcdd0268ebc9b29901887e47`, originally on `assets/airia-stage-01-originals`. Never merge that branch into main: its tree contains only the three PNGs. `tools/prepare_main_airia_assets.py` downloads and SHA-256 verifies those exact bytes for offline APK packaging. All three are ignored on main; do not re-encode, resize, or embed image data in source.
+## 이야기와 결말
 
-The campaign card and stage 01 use `main-campaign-scene-7.png` from the existing prologue. `main-airia-command-post.svg` is the field tent, map table, radio, and pyramid-facing window. Standing portraits may extend naturally below the screen or dialogue banner, as requested. Existing subcampaign styling is reused under a separate main-campaign controller. The campaign uses `terha-campaign-main-airia-m01-v2` and its own manual slots for battles. `terha-main-airia-m01` tracks the clear and the closing scene separately. `main-airia-golden-harbor.webp` is an elevated oblique view with terrain masks for the sea and the pyramid footprint.
+악티움 2세는 스테토피아의 지원을 받는 조건으로 선석을 넘기기로 한다. 나고른 장군은 돌의 소유권보다 후피왕의 왕릉을 보존하는 일에 관심이 있다. 황금항의 정찰병이 선단을 인도하고, 비비안 로웰 경과 이안 모어 박사가 제17군단에 합류한다. 옛 물길과 여관 기록을 대조한 조사단은 일곱 번째 석주 뒤에서 선석을 반출한다.
 
-## Validation
+바스 대령은 이미 철회된 파괴 명령을 다시 읽어 단테군의 철수를 저지한다. 사피르역에서 살아남은 기사와 전보 발신 대장 덕분에 두 황명의 순서가 밝혀진다. 황금항에서 떠난 원정군은 제슬린카운티에서 마지막 전투를 치른다. 마리아 3세가 선석을 인수하고 왕실과 열한 가문이 공동으로 원탁을 열기로 한다. 단테가 바스와 잔여 병력을 인계받고 황금항 강화조약으로 전쟁이 끝난다. 이듬해 황금항에서 새 노란 표주와 도선이 첫 상선을 맞는다.
 
-`node qa/main-airia-browser.cjs` verifies all 25 pages at four viewports, portraits, the mission briefing, locks, controls, visibility pause, and subcampaign access. `qa/main-airia-defense-browser.cjs` covers the shared battle, real enemy turns, scoped saves, and continuation into the closing scene. Existing prologue and shared campaign/browser regressions remain required. The release verifies original asset digests and exact source bytes inside the signed APK.
+07의 북쪽·남쪽·양쪽 확보, 09의 세관문 탈환·방어 완수에 따라 후일담 첫 대사와 대화 기록이 달라진다. 마지막으로 승리한 방식과 최단 턴 수는 별도로 기록한다.
+
+## 파일과 저장 호환성
+
+- `main-campaign-data.js`의 서막과 `main-airia-data.js`의 01 전역 원문을 유지한다. `seonseok-story.js`는 각 장면의 배경과 화자 및 분기 대사를 관리한다. 01 야전 지휘소는 `main-airia-command-post.jpg`다.
+- 01 초상화 3개는 원본 전용 커밋 `9645f5be6094455cbcdd0268ebc9b29901887e47`에서 가져온다. 해당 커밋의 트리에는 원본 세 파일만 있으므로 main에 병합하지 않는다. `tools/prepare_main_airia_assets.py`로 SHA-256을 확인한다. 원본 파일은 변환하거나 커밋하지 않는다.
+- `seonseok-battles.js`의 지도·거점·부대·증원을 기존 정복 엔진에서 실행한다. `seonseok-goals.js`가 승패와 목표 목록을 계산한다. 02~10의 배치 확인은 실전 지도를 그린 후 표시하며 확인해도 전투를 다시 만들지 않는다.
+- `seonseok-records.js`는 01의 `terha-main-airia-m01` 클리어 기록과 `terha-campaign-main-airia-m01-v2` 자동 저장을 그대로 읽는다. 02~10은 번호만 바꾼다. 각 전역의 수동 저장은 별도 `-slot-1`부터 `-slot-10`까지다. 02~10은 저장할 때 전역 밖의 빈 타일을 생략하며 불러올 때 원래 타일 번호를 복원한다. 연속으로 완료된 전역 다음 한 곳까지만 열린다.
+- 재도전해도 최고 기록과 다음 전역은 유지한다. 최종전 후 31쪽의 엔딩이 이어진다. 종전 기록은 전역 목록에서도 열 수 있다.
+
+## 검증
+
+- `node qa/seonseok-rules.cjs`는 110개 저장 키, 경로 연결, 증원, 배치 확인, 호위 실패, 거점 상실, 제한 턴, 연속 방어를 검사한다.
+- `node qa/seonseok-simulation.cjs`는 공용 엔진에서 실제 생산·이동·교전 명령과 적 턴으로 전역별 승리를 검사한다. 07·09·10은 두 방식으로 진행한다.
+- `node qa/seonseok-browser.cjs`는 타이틀부터 10개 전역을 차례로 클리어하고 수동 저장, 재시작, 엔딩 재개, 종전 기록과 재접속을 검사한다. `TERHA_TEST_ROOT`로 APK용 WebP 묶음도 검사한다.
+- `node qa/seonseok-story-browser.cjs`는 기존 버전 기록과 별도 테스트용 클리어 기록으로 377쪽을 네 화면 크기에서 읽고 인물, 대사, 조작 버튼을 검사한다. 기존 서막·황금항·공용 캠페인 회귀 검사도 유지한다.

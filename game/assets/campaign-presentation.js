@@ -10,6 +10,24 @@ const CampaignPresentation=(()=>{
  }
  const nativeSprite=sprite;
  sprite=function(u,p,now){
+  if(activeScenario&&CampaignBattle.definition().main){
+   // Late art modules such as armored-car-art draw a legacy label too.
+   // Keep the shared foreground nameplate (including the named survey car).
+   const previous=unitNameBeingDrawn;
+   unitNameBeingDrawn=u;
+   try{nativeSprite(u,p,now)}finally{unitNameBeingDrawn=previous}
+   if(u.missionRole!=='seonseok-escort')return;
+   const pos=unitVisualPosition(u,now);
+   ctx.save();ctx.translate(pos.x,pos.y-52);
+   ctx.fillStyle='#f8d780';ctx.strokeStyle='#302514';ctx.lineWidth=1.8;
+   ctx.beginPath();ctx.moveTo(0,8);ctx.lineTo(-8,-2);ctx.lineTo(0,-12);ctx.lineTo(8,-2);ctx.closePath();ctx.fill();ctx.stroke();
+   if(cam.z<=.55){
+    ctx.font='bold 14px Terha,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;
+    ctx.strokeText(u.missionName,0,-17);ctx.fillText(u.missionName,0,-17);
+   }
+   ctx.restore();
+   return;
+  }
   if(!crown(u)||!crownArt.complete||!crownArt.naturalWidth)return nativeSprite(u,p,now);
   const pos=unitVisualPosition(u,now),s=size(),side=Math.cos(weaponAngle(u,now))<0?-1:1,f=fireMotions.get(u.id),t=f?(now-f.start)/f.duration:-1,recoil=t>=0&&t<1?Math.sin(t*Math.PI)*3:0;
   if(f&&t>=1)fireMotions.delete(u.id);
@@ -42,7 +60,7 @@ const CampaignPresentation=(()=>{
   const rows=CampaignBattle.goalRows();
   clearWorldNotices();setAppScreen('menu');appReturn='game';
   const d=CampaignOrders.data(),limits=CampaignRules.rules(d);
-  appBox('작전 목표','<div id="campaignGoalSheet">'+(d.defenseSites?'':'<div class="cpGoalRating"><span>'+turn+' / '+limits[0]+'턴</span>'+limits.map((max,i)=>'<span>'+CampaignRules.row(i+1)+' '+max+'턴</span>').join('')+'</div>')+'<ul class="campaignGoalList">'+rows.map(row=>'<li><span class="goalCheck">'+(row.done?'☑':'☐')+'</span><div><strong>'+row.label+'</strong><span>'+row.value+'</span>'+(row.note?'<small>'+row.note+'</small>':'')+'</div></li>').join('')+'</ul></div>','campaignGoalWindow');
+  appBox('작전 목표','<div id="campaignGoalSheet">'+(d.defenseSites&&!d.starTurns?'':'<div class="cpGoalRating"><span>'+turn+' / '+limits[0]+'턴</span>'+limits.map((max,i)=>'<span>'+CampaignRules.row(i+1)+' '+max+'턴</span>').join('')+'</div>')+'<ul class="campaignGoalList">'+rows.map(row=>'<li><span class="goalCheck">'+(row.done?'☑':'☐')+'</span><div><strong>'+row.label+'</strong><span>'+row.value+'</span>'+(row.note?'<small>'+row.note+'</small>':'')+'</div></li>').join('')+'</ul></div>','campaignGoalWindow');
   $('appBack').textContent='계속';$('appBack').onclick=resume;
  }
  $('campaignObjectives').onclick=showGoals;

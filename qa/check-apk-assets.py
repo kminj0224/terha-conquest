@@ -59,6 +59,7 @@ def check(apk=None, directory=ASSETS):
     expected.update(f'transport-ship-{f}'+image_suffix for f in range(1, 7))
     expected.update(f'baek-attack-heli-{f}.webp' for f in range(1, 5))
     expected.update(f'campaign-{person}-v3.webp' for person in ('edric', 'rozena', 'kessel'))
+    expected.update(f'seonseok-map-{n:02}.webp' for n in range(2, 11))
     missing = expected - names
     assert not missing, 'Missing/excluded runtime dependencies: ' + ', '.join(sorted(missing))
     if webp:

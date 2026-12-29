@@ -1,8 +1,7 @@
 'use strict';
 const MainCampaign = (() => {
  let stagePage = 0, autoTimer = null, typewriter = null;
- const stageBattle=MAIN_AIRIA.battle, stageRecordKey='terha-main-airia-m01';
- const stageSaveKey=saveKey(0,stageBattle.id);
+ let stage=SEONSEOK_BATTLES[0],record=null;
  let page = 0, frame = 0, root = null, view = 'closed', ready = false, resetClock = null;
  // One streaming player preserves playback position across pages in each music range.
  const music = createGameMusic();
@@ -94,153 +93,258 @@ const MainCampaign = (() => {
   $('mcReplay').onclick = open;
   $('mcWar').onclick = stages;
  }
- const stageImages = ['main-campaign-scene-7.png','main-campaign-scene-6.png','main-campaign-scene-5.jpg','main-campaign-scene-4.png','main-campaign-scene-2.png','main-campaign-scene-3.png','main-campaign-scene-1.png','main-campaign-scene-6.png','main-campaign-scene-7.png','main-campaign-scene-7.png'];
  const lockIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/></svg>';
- function stages() {
-  setAppScreen('mainCampaign');
-  stop(); root = null; view = 'stages'; syncAudio();
-  const cleared=stageRecord().cleared;
-  $('modal').innerHTML = '<main class="mcStages" id="mainCampaignStages" tabindex="-1" aria-labelledby="mcStagesTitle">'+
-   '<header class="mcStageHeader"><button id="mcStagesBack">‹ '+tr('캠페인 목록','CAMPAIGNS')+'</button><div class="mcStageHeading"><small>MAIN CAMPAIGN / 01</small><h1 id="mcStagesTitle">'+tr('2차 선석전쟁','SECOND SEONSEOK WAR')+'</h1><p>'+tr('스테이지 선택','SELECT STAGE')+' <span>01 — 10</span></p></div><div class="mcStageProgress">'+tr('전역 진행도','CAMPAIGN PROGRESS')+' <b>'+(cleared?1:0)+' <span>/ 10</span></b><i></i></div></header>'+
-   '<div class="mcStageBody"><div class="mcStageList">'+stageImages.map((image,i)=>'<button class="mcStageCard" aria-disabled="'+(i>0)+'" aria-label="'+(i===0?MAIN_AIRIA.title:tr('스테이지 ','Stage ')+(i+1))+(i===0?(cleared?tr(' · 클리어',' · Cleared'):tr(' · 진행 가능',' · Available')):tr(' · 잠김 · 미클리어',' · Locked · Uncleared'))+'"><img src="'+image+'" alt=""><span class="mcStageShade"></span><span class="mcStageNumber">'+String(i+1).padStart(2,'0')+'</span><span class="mcStageCaption"><small>STAGE '+String(i+1).padStart(2,'0')+'</small><strong>'+(i===0?MAIN_AIRIA.title:tr('스테이지 ','Stage ')+String(i+1).padStart(2,'0'))+'</strong><span class="mcStageStatus">'+(i===0?(cleared?tr('클리어','CLEARED'):tr('진행 가능','AVAILABLE')):tr('미클리어','UNCLEARED'))+'</span></span>'+(i>0?'<span class="mcStageLock">'+lockIcon+'</span>':'')+'</button>').join('')+'</div></div>'+
-   '<footer class="mcStageFooter">'+lockIcon+'<span>'+tr('다음 전역은 순서대로 개방됩니다.','Further stages unlock in order.')+'</span><p id="mcStageNotice" role="status" hidden></p></footer></main>';
-  $('mcStagesBack').onclick = selection;
-  document.querySelectorAll('.mcStageCard').forEach((button,i) => button.onclick = () => { if(i===0){const saved=battleSave();if(saved||cleared)stageStart();else{stagePage=0;stageVN();}return;} $('mcStageNotice').hidden=false; $('mcStageNotice').textContent=tr('아직 클리어하지 않은 스테이지입니다.','This stage has not been cleared.'); });
-  $('mainCampaignStages').focus({preventScroll:true});
+ const poster=d=>d.poster||SEONSEOK_STORY.covers[d.number]||d.map.image;
+ const finalStage=()=>stage.number===SEONSEOK_BATTLES.length;
+ const faction=d=>d.player===3?'아이리아 제17군단':'스테토피아 원정군';
+ function stageCard(d,r,cleared){
+  const locked=d.number>cleared+1,done=d.number<=cleared,current=d.number===cleared+1;
+  const status=locked?tr('잠김','LOCKED'):r.ongoing?tr('이어하기','RESUME'):done?tr('클리어','CLEARED'):tr('진행 가능','AVAILABLE');
+  const best=done?`${r.bestTurns}턴 · 별 ${r.stars}개`:'';
+  return `<button class="mcStageCard" aria-disabled="${locked}" ${current?'aria-current="step"':''}
+    aria-label="${d.code} ${esc(d.title)} · ${status} ${best}" data-chapter="${d.number}">
+    <img src="${poster(d)}" alt=""><span class="mcStageShade"></span><span class="mcStageNumber">${d.code}</span>
+    <span class="mcStageCaption"><small>${faction(d)}</small><strong>${esc(d.title)}</strong>
+     <span class="mcStageStatus">${status}${done?CampaignRules.row(r.stars,3):''}</span>
+    </span>${locked?'<span class="mcStageLock">'+lockIcon+'</span>':''}</button>`;
  }
- function mountStage(content) {
-  stop(); syncAudio();
+ function stages(){
+  setAppScreen('mainCampaign');
+  stop();root=null;view='stages';syncAudio();
+  const {entries,count,finished}=SeonseokRecords.campaign();
+  $('modal').innerHTML=`<main class="mcStages" id="mainCampaignStages" tabindex="-1" aria-labelledby="mcStagesTitle">
+   <header class="mcStageHeader"><button id="mcStagesBack">‹ ${tr('캠페인 목록','CAMPAIGNS')}</button>
+    <div class="mcStageHeading"><small>MAIN CAMPAIGN / 01</small><h1 id="mcStagesTitle">${tr('2차 선석전쟁','SECOND SEONSEOK WAR')}</h1>
+     <p>${tr('스테이지 선택','SELECT STAGE')} <span>01 — 10</span></p></div>
+    <div class="mcStageProgress">${tr('전역 진행도','CAMPAIGN PROGRESS')} <b>${count} <span>/ ${entries.length}</span></b>
+     <i style="--progress:${100*count/entries.length}%"></i></div></header>
+   <div class="mcStageBody"><div class="mcStageList">
+    ${SEONSEOK_BATTLES.map((d,i)=>stageCard(d,entries[i],count)).join('')}
+   </div></div>
+   <footer class="mcStageFooter">${finished?
+    CampaignRules.check+'<span>전 전역 클리어</span><button id="mcSummary">종전 기록 보기</button>':
+    lockIcon+'<span>'+tr('다음 전역은 순서대로 개방됩니다.','Further stages unlock in order.')+'</span>'}
+    <p id="mcStageNotice" role="status" hidden></p></footer></main>`;
+  $('mcStagesBack').onclick=selection;
+  if(finished)$('mcSummary').onclick=summary;
+  document.querySelectorAll('.mcStageCard').forEach((button,i)=>button.onclick=()=>openStage(i));
+  $('mainCampaignStages').focus({preventScroll:true});
+  document.querySelector?.('.mcStageCard[aria-current]')?.scrollIntoView({block:'nearest'});
+ }
+ function openStage(index){
+  const {count,entries}=SeonseokRecords.campaign();
+  if(index>count||!entries[index]){
+   const notice=$('mcStageNotice');
+   if(!notice)return stages();
+   notice.hidden=false;
+   notice.textContent=SEONSEOK_BATTLES[count].code+' '+SEONSEOK_BATTLES[count].title+' 전역을 먼저 완료하십시오.';
+   return;
+  }
+  stage=SEONSEOK_BATTLES[index];
+  if(entries[index].cleared||SeonseokRecords.battle(stage))stageStart();
+  else beginIntro();
+ }
+ function mountStage(content){
+  stop();syncAudio();
   $('modal').innerHTML='<div id="campaignRoot" class="mcAiria">'+content+'</div>';
   root=$('campaignRoot');
  }
- function battleSave() {
-  const saved=readAppJSON(stageSaveKey,null);
-  return CampaignBattle.valid(saved)&&saved.scenario===stageBattle.id?saved:null;
- }
- function stageRecord() {
-  const saved=readAppJSON(stageRecordKey,{});
-  return {
-   cleared:saved.cleared===true||battleSave()?.missionProgress.result==='won',
-   endingPage:Number.isInteger(saved.endingPage)&&MAIN_AIRIA.outro[saved.endingPage]?saved.endingPage:0,
-   endingSeen:saved.endingSeen===true
-  };
- }
- function saveEnding(endingPage,endingSeen=false) {
-  try{localStorage.setItem(stageRecordKey,JSON.stringify({cleared:true,endingPage,endingSeen}));}
-  catch{toast('클리어 기록을 저장하지 못했습니다.');}
- }
  const stageDialogue=()=>view==='stage-intro'||view==='stage-outro';
- const stageLines=()=>view==='stage-outro'?MAIN_AIRIA.outro:MAIN_AIRIA.intro;
- function finishStageVN() {
-  if(view!=='stage-outro')return stageStart();
-  saveEnding(0,true);
-  stages();
+ const stageLines=()=>SEONSEOK_STORY.chapters[stage.number][view==='stage-outro'?'outro':'intro'];
+ const lineText=line=>line.variants&&Object.hasOwn(line.variants,record?.outcome)?line.variants[record.outcome]:line.text;
+ function beginIntro(){
+  stagePage=0;view='stage-intro';stageVN();
  }
- function stageVN() {
-  if(!stageDialogue())view='stage-intro';
-  const ending=view==='stage-outro', lines=stageLines();
-  const line=lines[stagePage], person=MAIN_AIRIA.characters[line.speaker];
-  const location=ending?'황금항 · 방어전 직후':'황금항 · 야전 지휘소';
-  const nextLabel=stagePage<lines.length-1?'다음':ending?'전역 선택':'미션 시작';
-  mountStage(`<section class="cpVN maField" aria-label="${location}">
-   <img class="maPortrait ma-${line.speaker}" src="${person.image}" alt="${person.name}">
-   <div class="cpVNTop"><span class="cpEyebrow">${location}</span><div class="cpVNTools">
-    <button id="maHistory">기록</button><button id="maAuto">자동</button><button id="maSkip">건너뛰기</button><button id="maLeave">나가기</button>
-   </div></div>
-   <div class="cpDialogue"><div class="cpSpeaker">${person.name}</div>
-    <p class="cpLine" id="maLine">${esc(line.text)}</p><div class="cpVNFooter"><span id="maPage">${stagePage+1} / ${lines.length}</span>
-    <div><button id="maPrev" ${stagePage===0?'disabled':''}>이전</button><button id="maNext" class="gold">${nextLabel}</button></div>
-   </div></div></section>`);
-  typewriter=DialogueTypewriter.start($('maLine'),$('maNext'),line.text);
-  $('maPrev').onclick=()=>{if(stagePage>0)goToStagePage(stagePage-1);};
-  $('maNext').onclick=stageNext;
-  $('maLeave').onclick=stages;
-  $('maSkip').onclick=finishStageVN;
-  $('maHistory').onclick=stageHistory;
-  $('maAuto').onclick=()=>{if(autoTimer){clearTimeout(autoTimer);autoTimer=null;$('maAuto').textContent='자동';return;}startAuto();};
- }
- function goToStagePage(page) {
-  stagePage=page;
-  if(view==='stage-outro')saveEnding(page);
-  stageVN();
- }
- function startAuto() {
-  if(!stageDialogue()||document.hidden)return;
-  $('maAuto').textContent='자동 중';
-  autoTimer=setTimeout(()=>{
-   autoTimer=null;
-   if(document.hidden||!stageDialogue())return;
-   stageNext();
-   if(stageDialogue())startAuto();
-  },Math.max(3500,stageLines()[stagePage].text.length*85));
- }
- function stageNext() {
-  if(!stageDialogue()||!typewriter?.ready)return;
-  if(stagePage<stageLines().length-1)goToStagePage(stagePage+1);
-  else finishStageVN();
- }
- function stageHistory() {
-  if(autoTimer){clearTimeout(autoTimer);autoTimer=null;$('maAuto').textContent='자동';}
-  if($('maHistorySheet'))return;
-  const sheet=document.createElement('section');sheet.id='maHistorySheet';sheet.className='cpSheet';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label','대화 기록');
-  sheet.innerHTML='<h2>대화 기록</h2>'+stageLines().slice(0,stagePage+1).map(l=>'<div class="cpHistoryItem"><b>'+MAIN_AIRIA.characters[l.speaker].name+'</b><div>'+esc(l.text)+'</div></div>').join('')+'<button id="maHistoryClose">닫기</button>';
-  const scene=root.firstElementChild;scene.inert=true;root.appendChild(sheet);$('maHistoryClose').onclick=()=>{sheet.remove();scene.inert=false;$('maHistory').focus();};$('maHistoryClose').focus();
- }
- function stageStart() {
-  view='stage-start';
-  const saved=battleSave(), ongoing=saved&&!saved.missionProgress.result, record=stageRecord();
-  mountStage(`<section class="maStart"><button id="maStartBack" class="maBack">‹ 전역 선택</button><article class="maStartCard">
-   <small>OPERATION 01</small><h1>${MAIN_AIRIA.title}</h1><div class="maStartRule"></div>
-   <p>황금항 부두와 후피왕 피라미드 진입로를 <strong>${stageBattle.holdRequired}턴</strong> 지키십시오.</p>
-   <p>어느 한 거점이라도 점령당하면 작전에 실패합니다.</p>
-   <div class="maStartActions">
-    ${ongoing?'<button id="maResume" class="gold">이어하기</button>':''}
-    <button id="maPlay" class="${ongoing?'':'gold'}">${ongoing||saved?'새 전투':'플레이'}</button>
-    ${record.cleared?'<button id="maEnding">전투 후 이야기 '+(record.endingSeen?'다시 보기':'보기')+'</button>':''}
-    ${ongoing||saved||record.cleared?'<button id="maRewatch">도입 다시 보기</button>':''}
-   </div></article></section>`);
-  $('maStartBack').onclick=stages;
-  $('maPlay').onclick=async()=>{
-   if(ongoing&&!await askApp('진행 중인 전투를 처음부터 다시 시작하시겠습니까?'))return;
-   stagePlay();
-  };
-  if(ongoing)$('maResume').onclick=()=>stagePlay(saved);
-  if(record.cleared)$('maEnding').onclick=()=>showEnding(record.endingSeen?0:record.endingPage);
-  if($('maRewatch'))$('maRewatch').onclick=()=>{stagePage=0;view='stage-intro';stageVN();};
- }
- async function stagePlay(saved=null) {
-  if(busy||campaignLoading)return false;
-  stop();
-  const loaded=await runCampaignLoading(()=>{
-   $('modal').innerHTML='';
-   return CampaignBattle.start(saved,1,{id:stageBattle.id});
-  });
-  if(loaded!==false)return true;
-  if(activeScenario?.id===stageBattle.id)CampaignBattle.leave();
-  setAppScreen('mainCampaign');
-  stageStart();
-  return false;
- }
- function showEnding(page) {
+ function showEnding(page=0){
   setAppScreen('mainCampaign');
   view='stage-outro';
   goToStagePage(page);
  }
- function onResult(win,saved) {
-  CampaignBattle.leave();
-  if(win){showEnding(0);return;}
-  setAppScreen('mainCampaign');
-  view='stage-lost';
-  const lost=stageBattle.defenseSites.map(id=>saved.cities[id]).filter(city=>city.f!==stageBattle.player);
-  mountStage(`<section class="maStart"><article class="maStartCard"><small>OPERATION 01</small><h1>황금항 방어 실패</h1>
-   <p>${lost.map(city=>esc(city.name)).join(' · ')} 상실</p>
-   <div class="maStartActions"><button id="maRetry" class="gold">다시하기</button><button id="maResultBack">전역 선택</button></div>
-  </article></section>`);
-  $('maRetry').onclick=()=>stagePlay();
-  $('maResultBack').onclick=stages;
+ function finishStageVN(continueWar=false){
+  if(view!=='stage-outro')return stageStart();
+  record.endingPage=0;record.endingSeen=true;
+  SeonseokRecords.write(stage,record);
+  if(finalStage())return summary();
+  if(continueWar&&stage.number>1)return openStage(stage.number);
+  stages();
  }
- async function restart() {
+ function stageVN(){
+  const ending=view==='stage-outro',lines=stageLines();
+  const line=lines[stagePage],person=SEONSEOK_STORY.characters[line.speaker],text=lineText(line);
+  const nextLabel=stagePage<lines.length-1?'다음':!ending?'미션 시작':finalStage()?'종전 기록':stage.number===1?'전역 선택':'다음 전역';
+  mountStage(`<section class="cpVN maField ma-scene-${line.speaker}" aria-label="${esc(line.location)}" style="background-image:url('${line.background}')">
+   ${person.image?`<img class="maPortrait ma-${line.speaker}" src="${person.image}" alt="${person.name}">`:''}
+   <div class="cpVNTop"><span class="cpEyebrow">${esc(line.location)}</span><div class="cpVNTools">
+    <button id="maHistory">기록</button><button id="maAuto">자동</button><button id="maSkip">건너뛰기</button><button id="maLeave">나가기</button>
+   </div></div>
+   <div class="cpDialogue"><div class="cpSpeaker">${person.name}</div>
+    <p class="cpLine" id="maLine"></p><div class="cpVNFooter"><span id="maPage">${stagePage+1} / ${lines.length}</span>
+    <div><button id="maPrev" ${stagePage===0?'disabled':''}>이전</button><button id="maNext" class="gold">${nextLabel}</button></div>
+   </div></div></section>`);
+  typewriter=DialogueTypewriter.start($('maLine'),$('maNext'),text);
+  $('maPrev').onclick=()=>{if(stagePage>0)goToStagePage(stagePage-1);};
+  $('maNext').onclick=stageNext;
+  $('maLeave').onclick=stages;
+  $('maSkip').onclick=()=>finishStageVN();
+  $('maHistory').onclick=stageHistory;
+  $('maAuto').onclick=()=>{if(autoTimer)cancelAuto();else startAuto();};
+ }
+ function goToStagePage(n){
+  stagePage=n;
+  if(view==='stage-outro'){
+   record.endingPage=n;record.endingSeen=false;
+   SeonseokRecords.write(stage,record);
+  }
+  stageVN();
+ }
+ function cancelAuto(){
+  if(autoTimer)clearTimeout(autoTimer);
+  autoTimer=null;
+  if($('maAuto'))$('maAuto').textContent='자동';
+ }
+ function startAuto(){
+  if(!stageDialogue()||document.hidden)return;
+  $('maAuto').textContent='자동 중';
+  const current=view;
+  autoTimer=setTimeout(()=>{
+   autoTimer=null;
+   if(document.hidden||view!==current)return;
+   stageNext();
+   if(view===current)startAuto();
+  },Math.max(3500,lineText(stageLines()[stagePage]).length*85));
+ }
+ function stageNext(){
+  if(!stageDialogue()||!typewriter?.ready)return;
+  if(stagePage<stageLines().length-1)goToStagePage(stagePage+1);
+  else finishStageVN(true);
+ }
+ function stageHistory(){
+  cancelAuto();
+  if($('maHistorySheet'))return;
+  const sheet=document.createElement('section');sheet.id='maHistorySheet';sheet.className='cpSheet';
+  sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label','대화 기록');
+  sheet.innerHTML='<h2>대화 기록</h2>'+stageLines().slice(0,stagePage+1).map(l=>'<div class="cpHistoryItem"><b>'+SEONSEOK_STORY.characters[l.speaker].name+'</b><div>'+esc(lineText(l))+'</div></div>').join('')+'<button id="maHistoryClose">닫기</button>';
+  const scene=root.firstElementChild;scene.inert=true;root.appendChild(sheet);
+  $('maHistoryClose').onclick=()=>{sheet.remove();scene.inert=false;$('maHistory').focus();};$('maHistoryClose').focus();
+ }
+
+ function stageStart(){
+  view='stage-start';
+  const saved=SeonseokRecords.battle(stage),ongoing=saved&&!saved.missionProgress.result;
+  record=SeonseokRecords.read(stage,saved);
+  const progress=ongoing?(saved.missionProgress.deploying?'배치 확인 대기':saved.turn+'턴 진행 중'):'';
+  const best=record.cleared?'최고 기록 '+record.bestTurns+'턴 '+CampaignRules.row(SeonseokRecords.medals(stage,record),3):'';
+  const endingLabel=record.endingSeen?'다시 보기':record.endingPage?'이어 보기':'보기';
+  mountStage(`<section class="maStart" style="--ma-art:url('${poster(stage)}')">
+   <button id="maStartBack" class="maBack">‹ 전역 선택</button><article class="maStartCard">
+   <small>OPERATION ${stage.code}</small><h1>${esc(stage.title)}</h1>
+   <div class="maStartRule">${faction(stage)}</div>
+   <p>${esc(stage.briefing)}</p><p class="maCaution">${esc(stage.caution)}</p>
+   ${progress||best?`<div class="maRecord">${progress}${progress&&best?' · ':''}${best}</div>`:''}
+   <div class="maStartActions">
+    ${ongoing?'<button id="maResume" class="gold">이어하기</button>':''}
+    <button id="maPlay" class="${ongoing?'':'gold'}">${saved||record.cleared?'새 전투':'플레이'}</button>
+    ${record.cleared?`<button id="maEnding">${finalStage()?'엔딩':'전투 후 이야기'} ${endingLabel}</button>`:''}
+    ${saved||record.cleared?'<button id="maRewatch">도입 다시 보기</button>':''}
+   </div></article></section>`);
+  $('maStartBack').onclick=stages;
+  $('maPlay').onclick=async()=>{
+   if(ongoing&&!await askApp('진행 중인 전투를 처음부터 다시 시작하시겠습니까?'))return;
+   // Preserve a completed battle recovered from its autosave after interruption.
+   if(saved?.missionProgress.result==='won')SeonseokRecords.write(stage,record);
+   stagePlay();
+  };
+  if(ongoing)$('maResume').onclick=()=>stagePlay(saved);
+  if(record.cleared)$('maEnding').onclick=()=>showEnding(record.endingSeen?0:record.endingPage);
+  if($('maRewatch'))$('maRewatch').onclick=beginIntro;
+ }
+ async function stagePlay(saved=null){
+  if(busy||campaignLoading)return false;
+  stop();
+  const loaded=await runCampaignLoading(()=>{
+   $('modal').innerHTML='';
+   return CampaignBattle.start(saved,1,{id:stage.id,deploying:stage.number>1});
+  });
+  if(loaded!==false){
+   if(loaded.missionProgress.deploying)showDeployment();
+   return true;
+  }
+  if(activeScenario?.id===stage.id)CampaignBattle.leave();
+  setAppScreen('mainCampaign');stageStart();
+  return false;
+ }
+ function awardCard(title,content){
+  return `<section class="cpAwardStage"><article class="cpAwardCard" role="dialog" aria-modal="true" aria-labelledby="maAward">
+   <div class="cpAwardKicker">OPERATION ${stage.code}</div><h1 id="maAward">${esc(title)}</h1>${content}</article></section>`;
+ }
+ const checkButton=(id,label)=>`<button id="${id}" class="cpAwardConfirm" aria-label="${label}" title="${label}">${CampaignRules.check}</button>`;
+ function showDeployment(){
+  // Loading has already prepared the real map. The check button only clears
+  // the deployment flag and never rebuilds a unit or rerolls a save.
+  view='deployment';
+  $('modal').classList.add('campaignModal','campaignDeployment');
+  $('modal').style.display='flex';
+  const tiers=stage.starTurns;
+  const rating=tiers?`<div class="cpRatingGrid">${tiers.map((max,i)=>`<div class="cpRatingTier">${CampaignRules.row(i+1)}<strong>${max}<small>턴 이내</small></strong></div>`).join('')}</div><div class="cpAwardLimit">제한 ${tiers[0]}턴</div>`:
+   `<div class="cpResultStars">${CampaignRules.row(3)}</div><div class="cpAwardLimit">두 거점 동시 방어 · ${stage.holdRequired}턴</div>`;
+  mountStage(awardCard(stage.title,`<div class="cpAwardDivider"><span>작전 평가</span></div>${rating}${checkButton('maDeploy','작전 시작')}`));
+  $('maDeploy').onclick=()=>{
+   if(!CampaignBattle.confirmDeployment())return;
+   dismissDeployment();
+   setAppScreen('game');
+   CampaignPresentation.alignGoalsButton();
+  };
+  $('maDeploy').focus({preventScroll:true});
+ }
+ function dismissDeployment(){
+  $('modal').classList.remove('campaignModal','campaignDeployment');
+  $('modal').innerHTML='';leave();
+ }
+ function onResult(win,saved){
+  stage=SEONSEOK_BATTLES.find(d=>d.id===saved.scenario);
+  if(win)record=SeonseokRecords.award(stage,saved);
+  CampaignBattle.leave();
+  if(win&&stage.number===1){showEnding();return;}
+  setAppScreen('mainCampaign');
+  view=win?'stage-won':'stage-lost';
+  const turns=SeonseokRecords.turns(stage,saved);
+  const rating=CampaignRules.row(CampaignRules.stars(turns,win,stage),3);
+  const message=win?stage.title:SeonseokGoals.failure(stage,saved);
+  const result=win?'작전 성공':stage.number===1?'황금항 방어 실패':'작전 실패';
+  const actions=win?checkButton('maContinue','전투 후 이야기'):
+   '<div class="cpAwardActions"><button id="maRetry" class="gold">다시하기</button><button id="maResultBack">전역 선택</button></div>';
+  mountStage(`<div class="cpAwardBackdrop" style="background-image:url('${stage.map.image}')"></div>`+
+   awardCard(result,`<div class="cpAwardMission">${esc(message)}</div><div class="cpResultStars">${rating}</div>
+    <div class="cpResultTurn"><strong>${turns}</strong><span>턴</span></div>${actions}`));
+  if(win)$('maContinue').onclick=()=>showEnding();
+  else{
+   $('maRetry').onclick=()=>stagePlay();
+   $('maResultBack').onclick=stages;
+  }
+ }
+ function summary(){
+  const {entries,finished}=SeonseokRecords.campaign();
+  if(!finished)return stages();
+  view='stage-summary';
+  const stars=entries.reduce((total,r)=>total+r.stars,0);
+  mountStage(`<section id="maSummary" class="maStart maSummary" style="--ma-art:url('seonseok-harbor.webp')">
+   <article class="maStartCard"><small>MAIN CAMPAIGN / 01</small><h1>2차 선석전쟁 종결</h1>
+    <div class="maStartRule">황금항 강화조약</div>
+    <p>아이리아 제17군단 · 스테토피아 원정군</p>
+    <div class="maTotals"><span>전역 <strong>${entries.length} / ${entries.length}</strong></span><span>획득한 별 <strong>${stars} / ${entries.length*3}</strong></span></div>
+    <div class="maStartActions"><button class="gold" id="maCampaigns">캠페인 목록</button>
+     <button id="maSummaryStages">전역 선택</button><button id="maReplayFinal">엔딩 다시 보기</button></div>
+   </article></section>`);
+  $('maCampaigns').onclick=selection;
+  $('maSummaryStages').onclick=stages;
+  $('maReplayFinal').onclick=()=>{
+   stage=SEONSEOK_BATTLES.at(-1);record=SeonseokRecords.read(stage);showEnding();
+  };
+ }
+ async function restart(){
   if(busy||campaignLoading||!await askApp('현재 임무를 처음부터 다시 시작하시겠습니까?'))return false;
+  if(!CampaignBattle.definition()?.main)return false;
+  stage=CampaignBattle.definition();
   return stagePlay();
  }
  function close() { leave(); showBattlefield(); }
@@ -252,6 +356,10 @@ const MainCampaign = (() => {
  const oldBack = window.terhaBack;
  window.terhaBack = function() {
   if (appConfirm||campaignLoading) return oldBack();
+  if(view==='deployment'){
+   if(CampaignBattle.leave()){dismissDeployment();stages();}
+   return;
+  }
   if (view.startsWith('stage-')) { if($('maHistoryClose'))$('maHistoryClose').click();else stages();return; }
   if (view === 'intro') return;
   if (view === 'stages') { selection(); return; }
@@ -273,7 +381,7 @@ const MainCampaign = (() => {
   if (view !== 'intro') return;
   if (['ArrowLeft','ArrowRight','Enter',' '].includes(e.key) && e.target !== $('mcSkip')) { e.preventDefault(); if (e.key !== 'ArrowLeft') next(); }
  });
- document.addEventListener('visibilitychange', () => { resetClock?.(); if(document.hidden&&autoTimer){clearTimeout(autoTimer);autoTimer=null;if($('maAuto'))$('maAuto').textContent='자동';} });
+ document.addEventListener('visibilitychange', () => { resetClock?.(); if(document.hidden)cancelAuto(); });
  return Object.freeze({open, close, getView:()=>view, getPage:()=>page, getStagePage:()=>stagePage, onResult, restart, syncAudio});
 })();
 window.TerhaMainCampaign = MainCampaign;
